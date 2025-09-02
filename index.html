@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Listagem de Fornecedores</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+<header class="header-listagem">
+      <h1>Fornecedores Cadastrados</h1>
+      <div class="header-botoes">
+        <a href="home.html" class="btn btn-secondary">Voltar para Home</a>
+        <a href="cadastro_fornecedores.html" class="btn">Cadastrar Novo</a>
+      </div>
+    </header>
+
+    <main>
+      <table id="tabela-fornecedores">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Categoria</th>
+            <th>Contato</th>
+            <th>Horário</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          </tbody>
+      </table>
+      <div id="mensagem-carregamento" class="mensagem">Carregando fornecedores...</div>
+    </main>
+
+    <footer>
+      <p>&copy; 2025 Sistema de Cadastro de Fornecedores</p>
+    </footer>
+  </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const tabelaCorpo = document.querySelector('#tabela-fornecedores tbody');
+      const mensagem = document.getElementById('mensagem-carregamento');
+
+      // Função para carregar os fornecedores na tabela
+      function carregarFornecedores() {
+        fetch('http://localhost:3000/fornecedores')
+          .then(response => {
+            if (!response.ok) throw new Error('Não foi possível carregar os dados.');
+            return response.json();
+          })
+          .then(fornecedores => {
+            mensagem.style.display = 'none';
+            tabelaCorpo.innerHTML = ''; // Limpa a tabela antes de preencher
+
+            if (fornecedores.length === 0) {
+              mensagem.innerText = 'Nenhum fornecedor cadastrado.';
+              mensagem.style.display = 'block';
+              return;
+            }
+
+            fornecedores.forEach(fornecedor => {
+              const tr = document.createElement('tr');
+              // Adicionamos o data-id no botão de excluir
+              tr.innerHTML = `
+                <td>${fornecedor.nome_anunciante}</td>
+                <td>${fornecedor.categoria || 'N/A'}</td>
+                <td>${fornecedor.contato}</td>
+                <td>${fornecedor.hora_inicio} - ${fornecedor.hora_fim}</td>
+                <td class="acoes-tabela">
+                  <a href="cadastro_fornecedores.html?id=${fornecedor.id}" class="btn btn-secondary btn-sm">Editar</a>
+                  <button class="btn btn-danger btn-sm btn-excluir" data-id="${fornecedor.id}">Excluir</button>
+                </td>
+              `;
+              tabelaCorpo.appendChild(tr);
+            });
+          })
+          .catch(error => {
+            mensagem.innerText = 'Falha ao conectar com o servidor: ' + error.message;
+            mensagem.className = 'mensagem erro';
+            mensagem.style.display = 'block';
+          });
+      }
+
+      // --- LÓGICA DE EXCLUSÃO ADICIONADA AQUI ---
+      tabelaCorpo.addEventListener('click', function(event) {
+        // Verifica se o botão clicado é o de excluir
+        if (event.target.classList.contains('btn-excluir')) {
+          const id = event.target.dataset.id;
+          
+          // Pede confirmação antes de excluir
+          const confirmar = confirm('Tem certeza que deseja excluir este fornecedor? Esta ação não pode ser desfeita.');
+
+          if (confirmar) {
+            fetch(`http://localhost:3000/fornecedores/${id}`, {
+              method: 'DELETE'
+            })
+            .then(res => {
+              if (!res.ok) {
+                throw new Error('Falha ao excluir o fornecedor.');
+              }
+              // Remove a linha da tabela para um feedback visual instantâneo
+              event.target.closest('tr').remove();
+            })
+            .catch(err => {
+              console.error('Erro ao excluir:', err);
+              alert('Não foi possível excluir o fornecedor.');
+            });
+          }
+        }
+      });
+
+      // Carrega os fornecedores quando a página é aberta
+      carregarFornecedores();
+    });
+  </script>
+</body>
+</html>
